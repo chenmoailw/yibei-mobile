@@ -99,11 +99,17 @@ button,.nav-btn,.unit-row,.folder-row,.folder-crumb,.tool-btn,.chip,.plan-card,.
     padding:18px 17px 20px;
   }
   #reviewStage .recall-card>.review-actions{
-    position:static;bottom:auto;
+    position:relative;bottom:auto;
     padding:10px 14px calc(10px + var(--m-safe-b));
     background:rgba(250,247,239,.92);
     box-shadow:0 -8px 18px -16px rgba(22,43,40,.55);
     backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  /* 正文滚动区底部做一层渐隐，提示“上面还有内容”，避免看起来像被截断 */
+  #reviewStage .recall-card>.review-actions::before{
+    content:"";position:absolute;left:0;right:0;top:-18px;height:18px;
+    background:linear-gradient(to top,rgba(250,247,239,.96),rgba(250,247,239,0));
+    pointer-events:none;
   }
   #reviewStage .all-correct-ribbon{margin:0 14px}
   #reviewStage .review-content table{min-width:0;font-size:15px}

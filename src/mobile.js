@@ -1,5 +1,10 @@
 /* ============================================================
-   医背 1.33 打包版 · 移动端行为补丁（不修改原脚本逻辑）
+   医背 1.34 · 移动端 PWA 行为补丁（不修改原脚本逻辑）
+   1.34 新增：
+   - fitReviewCard()：按 iPhone 17 实际可视高度给抽背卡算最大高度，
+     正文在卡内滚动，操作条常驻卡底
+   - 切题时把正文滚动位置归零
+   - 顶栏隐藏后返回条贴安全区
    ============================================================ */
 (function () {
   'use strict';
@@ -9,11 +14,14 @@
   var editorPanel = document.querySelector('.editor-panel');
   var libraryPanel = document.querySelector('.library-panel');
   var viewLibrary = document.getElementById('view-library');
+  var reviewStage = document.getElementById('reviewStage');
   var wasOpen = false;
+  var lastQKey = '';
+  var rafId = 0;
 
   function tbHeight() {
     var tb = document.querySelector('.topbar');
-    var h = tb ? Math.round(tb.getBoundingClientRect().height) : 60;
+    var h = tb ? Math.round(tb.getBoundingClientRect().height) : 0;
     docEl.style.setProperty('--m-tb', h + 'px');
     return h;
   }
@@ -50,6 +58,42 @@
       if (ae && ae !== document.body && typeof ae.blur === 'function') ae.blur();
     }
     wasOpen = open;
+    scheduleFit();
+  }
+
+  /* ---------- 抽背卡高度：让正文滚动、按钮常驻 ---------- */
+  function fitReviewCard() {
+    rafId = 0;
+    if (!mq.matches) { docEl.style.removeProperty('--m-card-max'); return; }
+    var card = reviewStage && reviewStage.querySelector('.recall-card');
+    if (!card) { docEl.style.removeProperty('--m-card-max'); return; }
+
+    var nav = document.querySelector('.main-nav');
+    var navH = nav ? Math.round(nav.getBoundingClientRect().height) + 14 : 78;
+    var vh = window.innerHeight || 800;
+    var rect = card.getBoundingClientRect();
+    var scrollY = window.scrollY || window.pageYOffset || 0;
+    var docTop = Math.max(0, rect.top + scrollY);   // 卡片在文档里的位置（与当前滚动无关）
+    var avail = vh - navH - 16 - docTop;
+
+    var floor = Math.min(Math.round(vh * 0.5), 300);
+    if (avail < floor) avail = Math.max(floor, vh - navH - 84);
+    avail = Math.min(avail, vh - 72);
+    docEl.style.setProperty('--m-card-max', Math.round(avail) + 'px');
+
+    // 切题后正文回到顶部
+    var titleEl = card.querySelector('.question-title-text');
+    var key = (titleEl ? titleEl.textContent : '') + '|' + (card.querySelector('.blank-counter') ? card.querySelector('.blank-counter').textContent : '');
+    if (key !== lastQKey) {
+      lastQKey = key;
+      var body = card.querySelector('.review-content');
+      if (body) body.scrollTop = 0;
+    }
+  }
+
+  function scheduleFit() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(function () { window.setTimeout(fitReviewCard, 30); });
   }
 
   function boot() {
@@ -58,13 +102,20 @@
     if (workspace) {
       new MutationObserver(sync).observe(workspace, { attributes: true, attributeFilter: ['hidden'] });
     }
+    if (reviewStage) {
+      new MutationObserver(scheduleFit).observe(reviewStage, { childList: true, subtree: true, characterData: true });
+    }
     wasOpen = mq.matches && isEditorOpen();
     sync();
-    window.addEventListener('resize', function () { tbHeight(); sync(); }, { passive: true });
-    window.addEventListener('orientationchange', function () { setTimeout(function () { tbHeight(); sync(); }, 260); });
-    // 顶栏在小屏会换行，字体加载后高度可能变化
-    window.addEventListener('load', tbHeight);
-    setTimeout(tbHeight, 600);
+    window.addEventListener('resize', function () { tbHeight(); sync(); scheduleFit(); }, { passive: true });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () { tbHeight(); sync(); scheduleFit(); }, 260);
+    });
+    /* 不监听 visualViewport：iOS 弹键盘时只缩可视区，卡片跟着缩会跳，
+       保持布局高度不变、由系统把聚焦的填空框滚进可视区，手感更接近原生 */
+    window.addEventListener('load', function () { tbHeight(); scheduleFit(); });
+    setTimeout(function () { tbHeight(); scheduleFit(); }, 600);
+    setTimeout(scheduleFit, 1200);
   }
 
   if (document.readyState === 'loading') {

@@ -38,14 +38,12 @@
     return !!(workspace && !workspace.hidden);
   }
 
+  /* 手机端只要编辑器打开就是单栅模式，不区分是不是本次新打开；
+     否则刷新后应用恢复上次打开的编辑区时，会出现列表和编辑区同时可见、顶部返回条也还在的情况 */
   function sync() {
     var open = mq.matches && isEditorOpen();
     document.body.classList.toggle('m-editor-open', open);
-    if (!open) {
-      document.body.classList.remove('m-focus-editor');
-    } else if (mq.matches && !wasOpen) {
-      document.body.classList.add('m-focus-editor');
-    }
+    document.body.classList.toggle('m-focus-editor', open);
     if (open && !wasOpen && editorPanel) {
       window.scrollTo({ top: 0, behavior: 'auto' });
       var ae = document.activeElement;
@@ -64,6 +62,7 @@
     sync();
     window.addEventListener('resize', function () { tbHeight(); sync(); }, { passive: true });
     window.addEventListener('orientationchange', function () { setTimeout(function () { tbHeight(); sync(); }, 260); });
+    // 顶栏在小屏会换行，字体加载后高度可能变化
     window.addEventListener('load', tbHeight);
     setTimeout(tbHeight, 600);
   }
@@ -74,6 +73,7 @@
     boot();
   }
 
+  // 离线外壳
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});

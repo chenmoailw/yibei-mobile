@@ -1,0 +1,109 @@
+/* ============================================================
+   医背 1.33 打包版 · 移动端追加适配（只覆盖，不改动原有规则）
+   ============================================================ */
+:root{--m-tb:60px;--m-safe-b:env(safe-area-inset-bottom,0px)}
+/* 离线时优先用系统里的思源/宋体，避免中文标题掉到西文衷线 */
+:root{
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei","Source Han Sans SC","HarmonyOS Sans SC",system-ui,sans-serif;
+  --serif:"Noto Serif SC","Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong",SimSun,serif;
+}
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+button,.nav-btn,.unit-row,.folder-row,.folder-crumb,.tool-btn,.chip,.plan-card,.btn,.blank-input,.flip-card{touch-action:manipulation}
+.main-nav{bottom:calc(14px + var(--m-safe-b))}
+.app-shell{padding-bottom:calc(152px + var(--m-safe-b))}
+
+/* 移动端返回列表条（桌面端不显示） */
+#mBackBar{display:none}
+
+@media(max-width:820px){
+  .main-nav{width:calc(100vw - 20px);max-width:430px;gap:3px;padding:6px}
+  .main-nav .nav-btn{flex:1 1 0;width:auto;min-width:0;padding:5px 4px;min-height:54px;gap:3px}
+  .nav-label{font-size:10.5px;letter-spacing:.02em}
+  .nav-icon-wrap{min-width:30px;height:26px}
+  .nav-icon-wrap>.icon{width:19px;height:19px}
+  .nav-badge{right:2px;top:2px}
+
+  body.m-editor-open #mBackBar{
+    display:flex;align-items:center;gap:8px;
+    position:sticky;top:var(--m-tb);z-index:45;
+    margin:0 0 10px;padding:9px 13px;min-height:42px;
+    border:1px solid rgba(255,255,255,.8);border-radius:12px;
+    background:rgba(255,253,247,.94);
+    box-shadow:0 10px 22px -18px rgba(22,43,40,.7);
+    color:var(--teal-deep,#1d6e64);font-size:13px;font-weight:650;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  body.m-editor-open #mBackBar .icon{width:16px;height:16px;flex:none}
+  body.m-editor-open #mBackBar span{flex:1;text-align:left}
+  body.m-editor-open #mBackBar small{font-size:10px;font-weight:500;color:var(--ink-3,#6a746f)}
+  body.m-focus-editor #mBackBar small{display:none}
+
+  /* 标题独占一行，归纳夹选择另起一行，避免标题被挤成 0 宽 */
+  .title-row{flex-wrap:wrap;gap:6px 10px;padding:9px 14px 11px}
+  .title-input{flex:1 1 100%;width:100%;min-width:0;font-size:20px;line-height:1.35}
+  .title-folder-pick{flex:0 1 auto;max-width:100%}
+  .editor-masthead{flex-wrap:wrap;row-gap:6px}
+
+  /* 手机端列表不做内部滚动，整页滚动更跟手 */
+  .unit-list{max-height:none;overflow:visible}
+  .folder-panel{padding:9px}
+  .view{padding-top:14px}
+
+  /* 手机端单栅：打开知识点后只显示编辑区，靠返回条回列表 */
+  body.m-focus-editor .library-panel{display:none}
+  body.m-focus-editor .editor-panel{margin-top:0}
+  body.m-focus-editor #mBackBar{top:calc(var(--m-tb) - 2px)}
+
+  /* 编辑区高度跟随视口，避免一屏只剩工具条 */
+  .editor-content{min-height:calc(100vh - 380px);font-size:16px}
+  .editor-empty{min-height:42vh}
+  .editor-paper{padding:18px 12px 16px}
+  .tool-row{flex-wrap:wrap;gap:2px;overflow:visible}
+  .tool-btn{min-width:34px;height:34px;flex:none}
+  .tool-select{flex:none}
+
+  /* iOS 聚焦不缩放：所有可输入控件 ≥16px */
+  input,textarea,select,.blank-input,.cloze-answer-input,.search-input,.title-input,.order-input{font-size:16px}
+  .blank-input{min-width:4.2em}
+
+  /* 弹层在小屏内不溢出 */
+  .modal-root{padding:10px}
+  .modal-dialog,.membership-dialog,.trash-dialog,.start-mode-dialog,.board-dialog{
+    width:calc(100vw - 20px);max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch;
+  }
+  .popover,.cloze-popover,.color-popover{max-width:calc(100vw - 16px)}
+  .plan-grid{grid-template-columns:1fr 1fr}
+
+  /* 触控命中面积 */
+  .action-buttons .btn{min-height:46px}
+  .btn-toolbar,.reveal-btn{min-height:34px}
+  .folder-row{min-height:56px}
+  .note-row,.activity-item{min-height:44px}
+
+  .app-foot{margin-top:16px;font-size:10px;gap:3px}
+  .app-foot .foot-note{font-size:10px}
+}
+
+@media(max-width:520px){
+  .app-shell{padding-left:12px;padding-right:12px}
+  .topbar{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+  .page-title{font-size:23px}
+  .hero-title{font-size:24px}
+  .recall-card,.editor-panel{border-radius:15px}
+  .plan-grid{grid-template-columns:1fr}
+  .summary-stat{min-width:50%}
+  .summary-stat:nth-child(2n){border-right:0}
+  .summary-stat:nth-child(3){border-right:1px solid rgba(31,48,46,.09)}
+  .stat-card{padding:12px}
+  .stat-value{font-size:22px}
+  .review-content{font-size:15.5px}
+  .review-actions{bottom:calc(4px + var(--m-safe-b))}
+}
+
+@media(max-height:520px) and (orientation:landscape){
+  .main-nav{bottom:calc(6px + var(--m-safe-b));padding:4px}
+  .main-nav .nav-btn{min-height:44px}
+  .nav-label{font-size:10px}
+}

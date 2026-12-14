@@ -24,15 +24,15 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 还原应用图标
-        run: node build/icons.js
+      - name: 生成应用图标
+        run: node build/make-icons.js
 
       - name: 拉取 1.33 源码并注入移动端适配
         run: node build/transform.js
 
       - name: 清理构建物料
         run: |
-          rm -rf build src .github
+          rm -rf build src .github probe.js
           ls -lh
 
       - uses: actions/configure-pages@v5

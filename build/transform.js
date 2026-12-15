@@ -122,7 +122,7 @@ async function main() {
   // 2. 线上字体改为非阻塞
   html = html.replace(
     /<link rel="stylesheet" href="https:\/\/miaoda\.feishu\.cn\/fonts\/css2[^"]*">/,
-    (m) => m.replace('<link rel="stylesheet"', '<link rel="stylesheet" media="print" onload="this.media=\'all\'')
+    (m) => m.replace('<link rel="stylesheet"', '<link rel="stylesheet" media="print" onload="this.media=\'all\'"')
   );
 
   // 3. 头部：CSP + manifest + 图标
@@ -139,7 +139,7 @@ async function main() {
   must(html.includes('</head>'), '找不到 </head>');
   html = html.replace('</head>', head + '<style id="yibei-mobile-adapt">\n' + css + '\n</style>\n</head>');
 
-  // 3.5 版本号 / 标题 / AI 必读声明（1.34 移动端）
+  // 3.5 版本号 / 标题 / AI 必读声明（1.35 移动端）
   html = injectBrief(html);
 
   // 4. 行为补丁

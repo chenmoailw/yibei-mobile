@@ -1,20 +1,41 @@
 {
-  "name": "医背 1.34 · 医学生的抽背备忘录（移动端）",
+  "name": "医背 1.35 · 医学生的抽背备忘录（移动端）",
   "short_name": "医背",
-  "description": "医背 1.34 移动端：面向医学生的知识点备忘录，归纳夹、挖空、翻面、涂鸦板与抽背排期。数据只保存在本机。",
+  "description": "医背 1.35 移动端：面向医学生的知识点备忘录，归纳夹逐层浏览、挖空、翻面、涂鸦板与抽背排期。数据只保存在本机。",
   "lang": "zh-CN",
   "id": "/yibei-mobile/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#f3eee3",
   "theme_color": "#17423c",
-  "categories": ["education", "productivity"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

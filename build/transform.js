@@ -119,10 +119,10 @@ async function main() {
   must(html.includes(vp), '找不到 viewport');
   html = html.replace(vp, '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">');
 
-  // 2. 线上字体改为非阻塞
+  // 2. 线上字体改为非阻塞（用模板字符串避开嵌套引号）
   html = html.replace(
     /<link rel="stylesheet" href="https:\/\/miaoda\.feishu\.cn\/fonts\/css2[^"]*">/,
-    (m) => m.replace('<link rel="stylesheet"', '<link rel="stylesheet" media="print" onload="this.media=\'all\'"')
+    (m) => m.replace('<link rel="stylesheet"', `<link rel="stylesheet" media="print" onload="this.media='all'"`)
   );
 
   // 3. 头部：CSP + manifest + 图标

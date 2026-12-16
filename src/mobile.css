@@ -1,5 +1,5 @@
 /* ============================================================
-   医背 1.35 · 移动端 PWA 专项适配（只覆盖样式，不改动原逻辑）
+   医背 1.36 · 移动端 PWA 专项适配（只覆盖样式，不改动原逻辑）
    目标机型基准：iPhone 17（CSS 402×874，DPR 3，安全区上 62 / 下 34）
    1.34 专项：① 抽背内容区独立滚动、操作条常驻不压字
              ② 全部输入控件 ≥16px，杜绝 iOS 聚焦放大
@@ -278,4 +278,241 @@ button,.nav-btn,.unit-row,.folder-row,.folder-crumb,.tool-btn,.chip,.plan-card,.
   .bar-chart .bar-label{font-size:9.5px}
   .chart-legend{flex-wrap:wrap;gap:10px 12px}
   .chart-legend .legend-item:last-child{margin-left:0!important}
+}
+
+
+/* 1.36 悬浮圆钮：桌面端（>820px）不显示 */
+#mFloatBack,#mFloatAdd{display:none}
+
+/* ============================================================
+   1.36 · 移动端专项
+   ① 知识库左上角悬浮绿色返回圆钮（归纳夹内 / 编辑页；全部归纳夹根层不显示）
+   ② 左下角悬浮绿色「+」圆钮（仅在某归纳夹内、列表态显示；新建并直接进编辑）
+   ③ 底部导航整体下移 + 收窄
+   ④ 会员分级视觉：订阅弹窗 free→ultra 逐级递进；我的会员卡片同步分级
+   ⑤ 主题按会员等级锁定（锁定态样式）
+   ⑥ 注册弹窗新增昵称栏
+   ============================================================ */
+@media(max-width:820px){
+  /* ---------- ①② 悬浮圆钮 ---------- */
+  #mFloatBack,#mFloatAdd{
+    position:fixed;z-index:62;display:none;align-items:center;justify-content:center;
+    width:46px;height:46px;padding:0;border-radius:50%;
+    border:1px solid rgba(255,255,255,.34);
+    background:linear-gradient(152deg,#35a583 0%,#1f7a6a 56%,#145149 100%);
+    color:#fff;
+    box-shadow:0 12px 24px -10px rgba(18,74,63,.72),0 3px 8px rgba(14,48,42,.22),inset 0 1px 0 rgba(255,255,255,.28);
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .16s ease,box-shadow .16s ease;
+  }
+  #mFloatBack .icon,#mFloatAdd .icon{width:22px;height:22px;stroke-width:2.3}
+  #mFloatBack:active,#mFloatAdd:active{transform:scale(.93)}
+  body.m-has-back #mFloatBack{display:flex}
+  body.m-has-add #mFloatAdd{display:flex}
+  #mFloatBack{left:12px;top:calc(var(--m-safe-t) + 10px)}
+  #mFloatAdd{left:16px;bottom:calc(var(--m-safe-b) + 80px)}
+
+  /* 原来的行内返回条 / 行内新建条在手机端收起，由悬浮圆钮承担 */
+  #folderBackSlot,.folder-back-row,#newUnitBtn,#mBackBar{display:none!important}
+
+  /* 给左上角圆钮让位：列表态挪开标题，编辑态下压内容 */
+  body.m-has-back:not(.m-focus-editor) #view-library .library-panel .panel-heading{padding-left:54px;min-height:44px}
+  body.m-has-back.m-focus-editor #view-library .editor-panel{padding-top:54px}
+
+  /* ---------- ③ 底部导航下移 + 收窄 ---------- */
+  .main-nav{
+    bottom:calc(4px + var(--m-safe-b));
+    width:calc(100vw - 34px);max-width:374px;
+    padding:5px;gap:2px;border-radius:24px;
+  }
+  .nav-pill{top:5px;bottom:5px;border-radius:19px}
+  .main-nav .nav-btn{min-height:50px;padding:4px 4px;gap:2px;border-radius:19px}
+  .nav-icon-wrap{min-width:28px;height:24px}
+  .nav-icon-wrap>.icon{width:19px;height:19px}
+  .nav-label{font-size:10.5px}
+  .app-shell{padding-bottom:calc(128px + var(--m-safe-b))}
+
+  /* ---------- ④ 会员分级：订阅弹窗 ---------- */
+  .plan-card[data-tier="go"]::before,
+  .plan-card[data-tier="plus"]::before,
+  .plan-card[data-tier="pro"]::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:3px;
+    background:linear-gradient(90deg,transparent,var(--plan-color),transparent);opacity:.85;
+  }
+  /* FREE · 素纸：无光晕、无描边、灰调 */
+  .plan-card[data-tier="free"]{border-color:#ded4c1;background:#fffdf7;box-shadow:none}
+  .plan-card[data-tier="free"] .plan-aura{display:none}
+  .plan-card[data-tier="free"] .plan-rank{color:rgba(31,48,46,.05)}
+  .plan-card[data-tier="free"] .plan-medal{background:#ece4d4;color:#8b9792;box-shadow:none}
+  .plan-card[data-tier="free"] .plan-name{color:#4a5652}
+  /* GO · 一抹蓝光：细描边 + 淡蓝底 + 轻投影 + 顶部细线 */
+  .plan-card[data-tier="go"]{
+    border-color:rgba(59,130,196,.42);
+    background:linear-gradient(158deg,#e9f3fd 0%,#fffdf7 58%);
+    box-shadow:0 12px 24px -22px rgba(36,81,141,.9);
+  }
+  .plan-card[data-tier="go"] .plan-aura{opacity:.6}
+  .plan-card[data-tier="go"] .plan-rank{color:rgba(59,130,196,.09)}
+  .plan-card[data-tier="go"] .plan-medal{background:linear-gradient(150deg,#84b9ea,#3b82c4 56%,#24518d);box-shadow:0 9px 16px -12px #24518d}
+  .plan-card[data-tier="go"] .plan-name{background:linear-gradient(100deg,#3b82c4,#24518d);-webkit-background-clip:text;background-clip:text;color:transparent}
+  /* PLUS · 杏金：金边 + 旋转徽章环 + 巡游流光 */
+  .plan-card[data-tier="plus"]{
+    border-color:rgba(193,152,69,.62);
+    background:linear-gradient(158deg,#fdf2d4 0%,#fffdf7 58%);
+    box-shadow:0 14px 26px -22px rgba(138,103,32,.95);
+  }
+  .plan-card[data-tier="plus"] .plan-aura{opacity:.8}
+  .plan-card[data-tier="plus"] .plan-rank{color:rgba(193,152,69,.14)}
+  .plan-card[data-tier="plus"] .plan-medal{background:linear-gradient(150deg,#f6dc98,#c19845 56%,#8a6720);box-shadow:0 10px 18px -12px #8a6720}
+  .plan-card[data-tier="plus"] .plan-medal::after{content:"";position:absolute;inset:-5px;border-radius:16px;border:1.5px dashed rgba(193,152,69,.8);animation:plan-spin 12s linear infinite}
+  .plan-card[data-tier="plus"] .plan-name{background:linear-gradient(100deg,#c19845,#8a6720);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .plan-card[data-tier="plus"]::after{opacity:.5;animation:plan-sweep 5.8s ease-in-out infinite}
+  /* PRO · 暮紫：渐变描边 + 呼吸光晕 */
+  .plan-card[data-tier="pro"]{
+    border:1.5px solid transparent;
+    background:linear-gradient(158deg,#f4edfb 0%,#fffdf7 58%) padding-box,
+               linear-gradient(135deg,#cdb8ea,#8a63b8 46%,#5c3f84) border-box;
+    box-shadow:0 16px 30px -22px rgba(92,63,132,.9);
+  }
+  .plan-card[data-tier="pro"]::before{background:linear-gradient(90deg,#cdb8ea,#8a63b8,#5c3f84)}
+  .plan-card[data-tier="pro"] .plan-aura{opacity:.95;animation:plan-pulse 5.8s ease-in-out infinite}
+  .plan-card[data-tier="pro"] .plan-rank{color:rgba(138,99,184,.18)}
+  .plan-card[data-tier="pro"] .plan-medal{background:linear-gradient(150deg,#c6b0e8,#8a63b8 55%,#5c3f84);box-shadow:0 10px 18px -12px #5c3f84}
+  .plan-card[data-tier="pro"] .plan-name{background:linear-gradient(100deg,#8a63b8,#5c3f84);-webkit-background-clip:text;background-clip:text;color:transparent}
+  /* MAX · 砖红：双线渐变边 + 内发光 + 快呼吸 */
+  .plan-card[data-tier="max"]{
+    border:2px solid transparent;
+    background:linear-gradient(158deg,#fdeeea 0%,#fffdf7 56%) padding-box,
+               linear-gradient(135deg,#f2a593,#c85e52 42%,#8b332b) border-box;
+    box-shadow:0 18px 34px -22px rgba(139,51,43,.95),inset 0 -22px 34px -30px rgba(200,94,82,.85);
+  }
+  .plan-card[data-tier="max"] .plan-aura{opacity:1;background:radial-gradient(circle,rgba(200,94,82,.42),transparent 68%);animation:plan-pulse 3.2s ease-in-out infinite}
+  .plan-card[data-tier="max"] .plan-rank{color:rgba(200,94,82,.22)}
+  .plan-card[data-tier="max"] .plan-medal{background:linear-gradient(150deg,#f0a794,#c85e52 55%,#8b332b);box-shadow:0 12px 20px -12px #8b332b,0 0 0 3px rgba(200,94,82,.14)}
+  .plan-card[data-tier="max"] .plan-name{background:linear-gradient(100deg,#e08b7c,#c85e52 46%,#8b332b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  /* ULTRA · 香槟金 + 七彩：流动虹彩边 + 金辉光晕 + 星点闪烁 + 虹彩徽章环 */
+  .plan-card[data-tier="ultra"]{
+    border:2px solid transparent;
+    background:linear-gradient(158deg,#fffaf2 0%,#fffdf7 56%) padding-box,
+               linear-gradient(120deg,#5fae8e,#3b78c4,#8a6ab3,#c2564d,#cf9a24,#5fae8e) border-box;
+    background-size:auto,240% 240%;
+    animation:plan-rainbow 7s linear infinite;
+    box-shadow:0 20px 42px -24px rgba(123,98,173,.9),0 0 0 3px rgba(207,154,36,.16);
+  }
+  .plan-card[data-tier="ultra"] .plan-aura{
+    width:230px;height:230px;right:-62px;top:-72px;opacity:1;
+    background:conic-gradient(from 210deg,rgba(95,174,142,.4),rgba(59,120,196,.34),rgba(138,106,179,.4),rgba(194,86,77,.32),rgba(207,154,36,.4),rgba(95,174,142,.4));
+    filter:blur(7px);animation:plan-pulse 4.2s ease-in-out infinite;
+  }
+  .plan-card[data-tier="ultra"] .plan-rank{color:rgba(154,104,173,.2)}
+  .plan-card[data-tier="ultra"] .plan-medal{background:linear-gradient(140deg,#5fae8e,#3b78c4 34%,#8a6ab3 60%,#c2564d 82%,#cf9a24);box-shadow:0 12px 22px -12px #6b4d8a,inset 0 0 0 2px rgba(255,255,255,.5)}
+  .plan-card[data-tier="ultra"] .plan-medal::after{content:"";position:absolute;inset:-5px;border-radius:17px;border:1.5px solid transparent;background:linear-gradient(#fffdf7,#fffdf7) padding-box,conic-gradient(from 0deg,#5fae8e,#3b78c4,#8a6ab3,#c2564d,#cf9a24,#5fae8e) border-box;animation:plan-spin 7s linear infinite}
+  .plan-card[data-tier="ultra"] .plan-name{background:linear-gradient(100deg,#2f7d58,#3b78c4 24%,#7b62ad 50%,#c2564d 74%,#c99a2a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:plan-rainbow-text 6s ease-in-out infinite alternate}
+  .plan-card[data-tier="ultra"]::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#5fae8e,#3b78c4,#8a6ab3,#c2564d,#cf9a24,#5fae8e);opacity:1}
+  .plan-card[data-tier="ultra"] .plan-spark{width:9px;height:9px;box-shadow:0 0 8px rgba(255,255,255,.9)}
+  .plan-card[data-tier="ultra"]::after{opacity:.42;animation:plan-sweep 6.2s ease-in-out infinite}
+
+  /* 选中态：保持各档底色的同时加一圈强调环（覆盖分级里的 box-shadow） */
+  .plan-card.selected{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--plan-color) 30%,transparent),0 20px 34px -26px var(--plan-color)!important}
+  .plan-card.selected[data-tier="free"],.plan-card.selected[data-tier="go"],.plan-card.selected[data-tier="plus"]{border-color:var(--plan-color)!important}
+
+  /* 会员卡内「主题」权益行（由 mobile.js 注入） */
+  .plan-feats li.m-plan-theme-li{color:var(--plan-deep);font-weight:600}
+  .plan-feats li.m-plan-theme-li .icon{color:var(--plan-color)}
+
+  /* ---------- ④b 我的：会员通行证分级（与订阅弹窗呼应） ---------- */
+  .profile-member.tier-free{border-color:#e2d9c8;background:#fffdf7;box-shadow:none}
+  .profile-member.tier-free::before{background:#d9cfbd}
+  .profile-member.tier-free .profile-member-glow{display:none}
+  .profile-member.tier-free .profile-member-icon{background:#ece4d4;color:#8b9792;box-shadow:none}
+  .profile-member.tier-free .profile-member-tier{color:#8b9792}
+  .profile-member.tier-free .profile-member-badge{color:#77837d;border-color:#dcd2c0;background:#f7f2e7}
+
+  .profile-member.tier-go{border-color:rgba(59,130,196,.42);background:linear-gradient(115deg,#e9f3fd,#fffdf7 64%);box-shadow:0 14px 28px -24px rgba(36,81,141,.9)}
+  .profile-member.tier-go::before{background:linear-gradient(180deg,#84b9ea,#24518d)}
+  .profile-member.tier-go .profile-member-glow{opacity:.75;background:radial-gradient(circle,rgba(59,130,196,.3),transparent 70%)}
+  .profile-member.tier-go .profile-member-icon{background:linear-gradient(150deg,#84b9ea,#3b82c4 56%,#24518d);box-shadow:0 10px 18px -12px #24518d}
+  .profile-member.tier-go .profile-member-tier{color:#24518d}
+  .profile-member.tier-go .profile-member-copy strong{background:linear-gradient(100deg,#3b82c4,#24518d);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .profile-member.tier-go .profile-member-badge{color:#24518d;border-color:rgba(59,130,196,.36);background:rgba(59,130,196,.08)}
+
+  .profile-member.tier-plus{border-color:rgba(193,152,69,.62);background:linear-gradient(115deg,#fdf2d4,#fffdf7 62%);box-shadow:0 14px 28px -24px rgba(138,103,32,.95)}
+  .profile-member.tier-plus::before{background:linear-gradient(180deg,#f6dc98,#8a6720)}
+  .profile-member.tier-plus .profile-member-glow{opacity:.85;background:radial-gradient(circle,rgba(193,152,69,.34),transparent 70%)}
+  .profile-member.tier-plus .profile-member-icon{background:linear-gradient(150deg,#f6dc98,#c19845 56%,#8a6720);box-shadow:0 10px 18px -12px #8a6720,0 0 0 3px rgba(193,152,69,.16)}
+  .profile-member.tier-plus .profile-member-icon::after{content:"";position:absolute;inset:-5px;border-radius:15px;border:1.5px dashed rgba(193,152,69,.8);animation:plan-spin 12s linear infinite}
+  .profile-member.tier-plus .profile-member-tier{color:#8a6720}
+  .profile-member.tier-plus .profile-member-copy strong{background:linear-gradient(100deg,#c19845,#8a6720);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .profile-member.tier-plus .profile-member-badge{color:#8a6720;border-color:rgba(193,152,69,.4);background:rgba(193,152,69,.1)}
+  .profile-member.tier-plus::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:linear-gradient(108deg,transparent 36%,rgba(255,255,255,.55) 48%,transparent 60%);transform:translateX(-130%);animation:plan-sweep 5.6s ease-in-out infinite}
+
+  .profile-member.tier-pro{
+    border:1.5px solid transparent;
+    background:linear-gradient(115deg,#f4edfb,#fffdf7 62%) padding-box,linear-gradient(130deg,#cdb8ea,#8a63b8 46%,#5c3f84) border-box;
+    box-shadow:0 16px 30px -24px rgba(92,63,132,.9);
+  }
+  .profile-member.tier-pro::before{background:linear-gradient(180deg,#cdb8ea,#5c3f84)}
+  .profile-member.tier-pro .profile-member-glow{opacity:.95;background:radial-gradient(circle,rgba(138,99,184,.34),transparent 70%);animation:member-pulse 5.6s ease-in-out infinite}
+  .profile-member.tier-pro .profile-member-icon{background:linear-gradient(150deg,#c6b0e8,#8a63b8 55%,#5c3f84);box-shadow:0 10px 18px -12px #5c3f84,0 0 0 3px rgba(138,99,184,.14)}
+  .profile-member.tier-pro .profile-member-tier{color:#5c3f84}
+  .profile-member.tier-pro .profile-member-copy strong{background:linear-gradient(100deg,#8a63b8,#5c3f84);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .profile-member.tier-pro .profile-member-badge{color:#5c3f84;border-color:rgba(138,99,184,.4);background:rgba(138,99,184,.1)}
+
+  .profile-member.tier-max{
+    border:1.5px solid transparent;
+    background:linear-gradient(115deg,#fdeeea,#fffdf7 60%) padding-box,linear-gradient(130deg,#f2a593,#c85e52 44%,#8b332b) border-box;
+    box-shadow:0 18px 32px -24px rgba(139,51,43,.95),inset 0 -18px 30px -28px rgba(200,94,82,.8);
+  }
+  .profile-member.tier-max::before{background:linear-gradient(180deg,#f0a794,#8b332b)}
+  .profile-member.tier-max .profile-member-glow{opacity:1;background:radial-gradient(circle,rgba(200,94,82,.4),transparent 70%);animation:member-pulse 3.4s ease-in-out infinite}
+  .profile-member.tier-max .profile-member-icon{background:linear-gradient(150deg,#f0a794,#c85e52 55%,#8b332b);box-shadow:0 12px 20px -12px #8b332b,0 0 0 3px rgba(200,94,82,.14)}
+  .profile-member.tier-max .profile-member-tier{color:#8b332b}
+  .profile-member.tier-max .profile-member-copy strong{background:linear-gradient(100deg,#e08b7c,#c85e52 46%,#8b332b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .profile-member.tier-max .profile-member-badge{color:#8b332b;border-color:rgba(200,94,82,.42);background:rgba(200,94,82,.1)}
+
+  .profile-member.tier-ultra{
+    border:2px solid transparent;
+    background:linear-gradient(115deg,#fffaf2,#fffdf7 60%) padding-box,linear-gradient(120deg,#5fae8e,#3b78c4,#8a6ab3,#c2564d,#cf9a24,#5fae8e) border-box;
+    background-size:auto,240% 240%;
+    animation:plan-rainbow 7s linear infinite;
+    box-shadow:0 18px 34px -24px rgba(107,77,138,.9),0 0 0 3px rgba(207,154,36,.16);
+  }
+  .profile-member.tier-ultra::before{background:linear-gradient(180deg,#5fae8e,#3b78c4,#8a6ab3,#c2564d,#cf9a24)}
+  .profile-member.tier-ultra .profile-member-glow{
+    width:176px;height:176px;right:-40px;top:-64px;opacity:.95;
+    background:conic-gradient(from 210deg,rgba(95,174,142,.42),rgba(59,120,196,.36),rgba(138,106,179,.42),rgba(194,86,77,.34),rgba(207,154,36,.42),rgba(95,174,142,.42));
+    filter:blur(8px);animation:member-pulse 4.2s ease-in-out infinite;
+  }
+  .profile-member.tier-ultra .profile-member-icon{background:linear-gradient(140deg,#5fae8e,#3b78c4 34%,#8a6ab3 60%,#c2564d 82%,#cf9a24);box-shadow:0 12px 22px -12px #6b4d8a,inset 0 0 0 2px rgba(255,255,255,.5)}
+  .profile-member.tier-ultra .profile-member-tier{color:#7b62ad}
+  .profile-member.tier-ultra .profile-member-copy strong{background:linear-gradient(100deg,#2f7d58,#3b78c4 24%,#7b62ad 50%,#c2564d 74%,#c99a2a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:plan-rainbow-text 6s ease-in-out infinite alternate}
+  .profile-member.tier-ultra .profile-member-badge{color:#7b62ad;border-color:rgba(154,104,173,.45);background:rgba(154,104,173,.1)}
+  .profile-member.tier-ultra::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:linear-gradient(108deg,transparent 36%,rgba(255,255,255,.58) 48%,transparent 60%);transform:translateX(-130%);animation:plan-sweep 5.2s ease-in-out infinite}
+
+  /* ---------- ⑤ 主题：会员等级锁定 ---------- */
+  .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .theme-swatch{padding:10px 11px}
+  .theme-swatch .theme-swatch-name strong{font-size:12.5px}
+  .theme-swatch .theme-swatch-name small{font-size:9px}
+  .theme-swatch.m-locked{filter:saturate(.5);border-style:dashed}
+  .theme-swatch.m-locked .theme-dot{filter:grayscale(.35);opacity:.8}
+  .theme-swatch.m-locked .theme-swatch-name{opacity:.62}
+  .theme-swatch.m-locked .m-theme-lock{
+    position:absolute;right:8px;top:8px;display:inline-flex;align-items:center;
+    padding:1px 6px;border-radius:99px;background:#1f302e;color:#fdf8ec;
+    font-family:var(--mono);font-size:8px;letter-spacing:.04em;line-height:1.6;white-space:nowrap;
+  }
+  .m-theme-plan{margin:7px 0 0;font-family:var(--mono);font-size:9px;line-height:1.7;color:var(--ink-3);letter-spacing:.02em}
+
+  /* ---------- ⑥ 注册昵称栏（紧凑一点，整屏仍然一屏内放得下或只上下滚动） ---------- */
+  .auth-form{gap:8px}
+  .m-nick-field .auth-input-wrap{height:44px}
+}
+
+@keyframes plan-rainbow-text{0%{background-position:0% 50%}100%{background-position:100% 50%}}
+@media (prefers-reduced-motion: reduce){
+  .plan-card[data-tier="pro"] .plan-aura,.plan-card[data-tier="max"] .plan-aura,
+  .profile-member.tier-pro .profile-member-glow,.profile-member.tier-max .profile-member-glow,
+  .profile-member.tier-ultra .profile-member-glow,.profile-member.tier-ultra .profile-member-copy strong,
+  .plan-card[data-tier="ultra"] .plan-name,.plan-card[data-tier="ultra"] .plan-aura{animation:none}
 }

@@ -1,14 +1,19 @@
 /* ============================================================
-   医背 1.36 · 移动端 PWA 行为补丁（不修改原脚本逻辑）
+   医背 1.37 · 移动端 PWA 行为补丁（不修改原脚本规则；1.37 的新能力由
+   build/transform.js 在移动端构建产物里注入的 window.__yb137 钩子配合完成）
    1.34：fitReviewCard 让抽背正文卡内滚动、操作条常驻；切题归零
    1.35：知识库「文件管理器」式逐层浏览（进应用落在全部归纳夹，点夹只下钻、点知识点才进编辑）
-   1.36：
-   - 左上角悬浮绿色返回圆钮（归纳夹内 / 编辑页显示；全部归纳夹根层与其它视图不显示）
-   - 左下角悬浮绿色「+」圆钮（仅在某归纳夹内、列表态显示；在当前归纳夹新建知识点并进入编辑）
-   - 点知识点行内「删除」不再误进编辑页
-   - 主题按会员等级解锁：free 苔绿 / go +深海蓝 / plus +杏黄 / pro +暮紫 / max +砖红 / ultra +香槟金 +七彩
-   - 订阅会员弹窗各档标注可解锁主题；我的会员卡片视觉分级
-   - 注册新增「昵称」，我的名片显示昵称
+   1.36：左下角悬浮加号；点行内删除不再误进编辑页；主题按会员等级解锁；会员卡分级；注册昵称
+   1.37：
+   - 禁止放大：手势 / 多指 / 双击 / Ctrl 滚轮与快捷键全部拦截，界面不提供任何放大入口
+   - 搜索扩大到全部知识点标题 + 全部归纳夹（由 __yb137 所在源码改写承担）
+   - 新建知识点未编辑（为空）不生成：离开编辑页 / 切页 / 启动时清理空草稿，不进回收站
+   - 取消知识库内的返回按钮；改为点底部导航「知识库」键返回（仅子归纳夹内与编辑页时，该键图标换成返回箭头）
+   - 子归纳夹行右侧「打开 →」改为「删除」（两击确认；夹内有内容则提示先清空；删除不进回收站）
+   - 多选新增「转移」：底部弹层选择任意父级 / 子级归纳夹或最外层
+   - 当前归纳夹信息增强（样式）
+   - 悬浮加号右移、放大，加号颜色跟随主题色
+   - 游客只能使用免费功能：订阅会员须先登录；退出登录后主题同步切回免费苔绿
    ============================================================ */
 (function () {
   'use strict';
@@ -53,6 +58,9 @@
   }
   function writeJSON(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+  }
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   function toast(message, type, duration) {
@@ -99,28 +107,31 @@
     return v || null;
   }
 
-  /* ---------- 1.36 悬浮圆钮：返回 / 新建知识点 ---------- */
-  function makeFloating() {
-    if (!viewLibrary || document.getElementById('mFloatBack')) return;
-    var back = document.createElement('button');
-    back.id = 'mFloatBack';
-    back.type = 'button';
-    back.setAttribute('aria-label', '返回上一级');
-    back.innerHTML = '<svg class="icon"><use href="#i-arrow-left"></use></svg>';
-    back.addEventListener('click', function () {
-      if (document.body.classList.contains('m-focus-editor')) {
-        /* 编辑页：回到当前归纳夹的知识点列表 */
-        suppressEditor = true;
-        sync();
-        window.scrollTo({ top: 0, behavior: 'auto' });
-        return;
-      }
-      /* 归纳夹内：回到上一级归纳夹（沿用原有的 data-folder-back 按钮逻辑） */
-      var btn = document.querySelector('#folderBackSlot [data-folder-back]');
-      if (btn) btn.click();
+  /* ---------- 1.37 禁止放大 ---------- */
+  function lockZoom() {
+    var block = function (e) { if (e.cancelable !== false) e.preventDefault(); };
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (name) {
+      document.addEventListener(name, block, { capture: true, passive: false });
     });
-    document.body.appendChild(back);
+    var multi = function (e) {
+      if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+    };
+    document.addEventListener('touchstart', multi, { capture: true, passive: false });
+    document.addEventListener('touchmove', multi, { capture: true, passive: false });
+    document.addEventListener('dblclick', block, { capture: true, passive: false });
+    window.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+    }, { capture: true, passive: false });
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      var k = e.key;
+      if (k === '+' || k === '=' || k === '-' || k === '_' || k === '0') e.preventDefault();
+    }, true);
+  }
 
+  /* ---------- 1.37 悬浮加号（返回键改到导航栏，见 updateFloating） ---------- */
+  function makeFloating() {
+    if (!viewLibrary || document.getElementById('mFloatAdd')) return;
     var add = document.createElement('button');
     add.id = 'mFloatAdd';
     add.type = 'button';
@@ -134,17 +145,22 @@
     document.body.appendChild(add);
   }
 
+  /* 导航栏「知识库」键：在知识库的子归纳夹内或知识点编辑页时，图标换为返回箭头（其余样式与文字不动） */
   function updateFloating() {
-    if (!mq.matches) {
-      document.body.classList.remove('m-has-back', 'm-has-add');
-      return;
-    }
     var lib = inLibraryView();
     var editing = document.body.classList.contains('m-focus-editor');
     var folder = activeFolderId();
-    var showBack = lib && (editing || !!folder);
-    var showAdd = lib && !editing && !!folder && !isMultiSelect();
-    document.body.classList.toggle('m-has-back', showBack);
+    var canBack = mq.matches && lib && (editing || !!folder);
+    document.body.classList.toggle('m-nav-back', canBack);
+    var navBtn = document.querySelector('.nav-btn[data-view="library"]');
+    if (navBtn) {
+      var use = navBtn.querySelector('.nav-icon-wrap > .icon use') || navBtn.querySelector('use');
+      if (use) {
+        var want = canBack ? '#i-arrow-left' : '#i-book';
+        if ((use.getAttribute('href') || '') !== want) use.setAttribute('href', want);
+      }
+    }
+    var showAdd = mq.matches && lib && !editing && !!folder && !isMultiSelect();
     document.body.classList.toggle('m-has-add', showAdd);
   }
 
@@ -162,13 +178,29 @@
     scheduleFit();
   }
 
+  /* 编辑页 → 当前归纳夹列表：若草稿仍为空，顺手清掉（不生成、不进回收站） */
+  function leaveEditorToList() {
+    var hook = window.__yb137;
+    if (hook && hook.commit) {
+      try { hook.commit(); } catch (e) { /* ignore */ }
+    }
+    if (hook && hook.purgeDraft) {
+      try { hook.purgeDraft(null); } catch (e) { /* ignore */ }
+    }
+    suppressEditor = true;
+    sync();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
   /* ---------- 会员 / 主题等级 ---------- */
   function ownerKey() {
     var session = readJSON(SESSION_KEY, null);
     return (session && session.userId) || 'guest';
   }
 
+  /* 游客（未登录）一律按免费版处理：只能使用免费功能（苔绿主题） */
   function currentTier() {
+    if (!currentUser()) return 'free';
     var store = readJSON(MEMBERSHIP_KEY, {});
     var rec = store && store[ownerKey()];
     var tier = rec && rec.tier;
@@ -178,6 +210,14 @@
   function themeAllowed(id) {
     var need = THEME_TIER[id] || 'free';
     return TIER_ORDER[need] <= TIER_ORDER[currentTier()];
+  }
+
+  function clearGuestMembership() {
+    var store = readJSON(MEMBERSHIP_KEY, null);
+    if (store && typeof store === 'object' && Object.prototype.hasOwnProperty.call(store, 'guest')) {
+      delete store.guest;
+      writeJSON(MEMBERSHIP_KEY, store);
+    }
   }
 
   var lastReverted = '';
@@ -192,7 +232,8 @@
     document.body.dataset.theme = 'green';
     if (lastReverted !== saved) {
       lastReverted = saved;
-      toast('「' + (THEME_TITLES[saved] || saved) + '」主题需 ' + TIER_LABEL[THEME_TIER[saved] || 'free'] + ' 及以上会员，已切回苔绿', 'info', 2800);
+      if (!currentUser()) toast('已回到游客模式，主题同步切回免费版「苔绿」', 'info', 2800);
+      else toast('「' + (THEME_TITLES[saved] || saved) + '」主题需 ' + TIER_LABEL[THEME_TIER[saved] || 'free'] + ' 及以上会员，已切回苔绿', 'info', 2800);
       applyProfilePatch();
       decorateThemeGrid();
     }
@@ -232,8 +273,13 @@
       }
     }
     if (note) {
-      var unlocked = Object.keys(THEME_TIER).filter(function (id) { return TIER_ORDER[THEME_TIER[id]] <= TIER_ORDER[tier]; }).length;
-      var text = '当前会员 ' + TIER_LABEL[tier] + ' · 已解锁 ' + unlocked + ' / 7 套主题；升级会员可解锁更多配色。';
+      var text;
+      if (!currentUser()) {
+        text = '游客模式：仅开放免费版（苔绿主题）。登录 / 注册后可选择订阅会员，解锁更多主题。';
+      } else {
+        var unlocked = Object.keys(THEME_TIER).filter(function (id) { return TIER_ORDER[THEME_TIER[id]] <= TIER_ORDER[tier]; }).length;
+        text = '当前会员 ' + TIER_LABEL[tier] + ' · 已解锁 ' + unlocked + ' / 7 套主题；升级会员可解锁更多配色。';
+      }
       if (note.textContent !== text) note.textContent = text;
     }
   }
@@ -308,7 +354,7 @@
       }
     }
     $$('.profile-menu-value', stage).forEach(function (el) {
-      if (/V\s*1\.33/.test(el.textContent)) el.textContent = el.textContent.replace(/V\s*1\.33/, 'V 1.36');
+      if (/V\s*1\.(33|36)/.test(el.textContent)) el.textContent = el.textContent.replace(/V\s*1\.(33|36)/, 'V 1.37');
     });
     var themeRow = stage.querySelector('[data-profile-action="theme"] .profile-menu-value');
     if (themeRow) {
@@ -319,6 +365,15 @@
         if (themeRow.textContent !== label) themeRow.textContent = label;
       }
     }
+    /* 游客：订阅会员行标注「需登录」 */
+    var memberRow = stage.querySelector('[data-profile-action="membership"]');
+    if (memberRow) {
+      memberRow.classList.toggle('m-guest-locked', !user);
+      var mval = memberRow.querySelector('.profile-menu-value');
+      if (mval && !user && mval.textContent !== '需登录') mval.textContent = '需登录';
+    }
+    /* 登录 / 退出登录后即时同步主题权限（退出 → 游客 → 切回苔绿） */
+    enforceTheme();
   }
 
   function watchNick() {
@@ -356,6 +411,117 @@
     }, 120);
   }
 
+  /* ---------- 1.37 多选「转移」 ---------- */
+  function injectBulkMove() {
+    var bar = document.getElementById('bulkBar');
+    if (!bar || document.getElementById('mBulkMoveBtn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'mBulkMoveBtn';
+    btn.className = 'bulk-btn m-bulk-move';
+    btn.type = 'button';
+    btn.textContent = '转移';
+    btn.disabled = true;
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openMoveSheet();
+    });
+    var delBtn = bar.querySelector('#bulkDeleteBtn');
+    if (delBtn && delBtn.parentNode === bar) bar.insertBefore(btn, delBtn);
+    else bar.appendChild(btn);
+    var cnt = bar.querySelector('#bulkCount');
+    function refresh() {
+      var n = parseInt((cnt && cnt.textContent) || '0', 10) || 0;
+      btn.disabled = n <= 0;
+    }
+    if (cnt) new MutationObserver(refresh).observe(cnt, { childList: true, characterData: true, subtree: true });
+    refresh();
+  }
+
+  function closeMoveSheet() {
+    var root = document.getElementById('mMoveSheet');
+    if (root) root.remove();
+  }
+
+  function openMoveSheet() {
+    var hook = window.__yb137;
+    if (!hook) { toast('当前版本暂不支持转移', 'error', 2200); return; }
+    var sel = hook.selection();
+    if (!sel.units.length && !sel.folders.length) { toast('请先勾选要转移的知识点或归纳夹', 'info', 2200); return; }
+    var folders = hook.folders();
+    var kids = {};
+    folders.forEach(function (f) {
+      var k = f.parentId || '__root__';
+      if (!kids[k]) kids[k] = [];
+      kids[k].push(f);
+    });
+    /* 被勾选的归纳夹自身及其全部后代都不能作为目标（会成环） */
+    var blocked = {};
+    var seen = {};
+    sel.folders.forEach(function (fid) { blocked[fid] = 'self'; });
+    var walkMark = function (pid) {
+      if (seen[pid]) return;
+      seen[pid] = true;
+      (kids[pid] || []).forEach(function (f) {
+        if (!blocked[f.id]) blocked[f.id] = 'desc';
+        walkMark(f.id);
+      });
+    };
+    sel.folders.forEach(function (fid) { walkMark(fid); });
+    var parts = [];
+    parts.push('<button class="m-move-opt m-move-root" type="button" data-move-target="">' +
+      '<span class="m-move-ic"><svg class="icon"><use href="#i-layers"></use></svg></span>' +
+      '<span class="m-move-name">最外层（全部归纳夹）</span>' +
+      (sel.units.length && !sel.folders.length ? '<span class="m-move-tag">未归类</span>' : '') +
+      '</button>');
+    (function walk(pid, depth) {
+      (kids[pid] || []).forEach(function (f) {
+        var self = sel.folders.indexOf(f.id) >= 0;
+        var dis = !!blocked[f.id];
+        parts.push('<button class="m-move-opt' + (dis ? ' m-move-disabled' : '') + '" type="button" data-move-target="' + escHtml(f.id) + '" style="--m-depth:' + depth + '"' + (dis ? ' disabled' : '') + '>' +
+          '<span class="m-move-ic"><svg class="icon"><use href="#i-folder"></use></svg></span>' +
+          '<span class="m-move-name">' + escHtml(f.name) + '</span>' +
+          (self ? '<span class="m-move-tag">自身 · 不可选</span>' : (dis ? '<span class="m-move-tag">其子级 · 不可选</span>' : '')) +
+          '</button>');
+        walk(f.id, depth + 1);
+      });
+    })('__root__', 0);
+    var subBits = [];
+    if (sel.units.length) subBits.push(sel.units.length + ' 个知识点');
+    if (sel.folders.length) subBits.push(sel.folders.length + ' 个归纳夹');
+    var root = document.getElementById('mMoveSheet');
+    if (root) root.remove();
+    root = document.createElement('div');
+    root.id = 'mMoveSheet';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', '转移到归纳夹');
+    root.innerHTML = '<div class="m-sheet-mask" data-move-close></div>' +
+      '<div class="m-sheet">' +
+        '<div class="m-sheet-head">' +
+          '<div><p class="m-sheet-kicker">MOVE TO FOLDER</p><h3>转移到归纳夹</h3>' +
+          '<p class="m-sheet-sub">已选 ' + subBits.join(' · ') + '，选一个上级或下级的归纳夹</p></div>' +
+          '<button class="m-sheet-x" type="button" data-move-close aria-label="关闭"><svg class="icon"><use href="#i-x"></use></svg></button>' +
+        '</div>' +
+        '<div class="m-sheet-list" id="mMoveList">' + parts.join('') + '</div>' +
+      '</div>';
+    document.body.appendChild(root);
+    root.addEventListener('click', function (event) {
+      if (event.target.closest('[data-move-close]')) { closeMoveSheet(); return; }
+      var opt = event.target.closest('.m-move-opt');
+      if (!opt || opt.disabled) return;
+      event.preventDefault();
+      var target = opt.getAttribute('data-move-target') || null;
+      var res = hook.moveSelection(target);
+      if (res && res.ok) {
+        closeMoveSheet();
+        toast('已转移 ' + res.moved + ' 项到「' + (res.targetName || '最外层') + '」', 'success', 2400);
+      } else {
+        toast((res && res.error) || '转移失败，请重试', 'info', 2400);
+      }
+    });
+  }
+
   /* ---------- 主点击拦截（捕获阶段） ---------- */
   function chosen(node, selector) {
     return node && node.closest ? node.closest(selector) : null;
@@ -365,7 +531,7 @@
     if (!mq.matches) return;
     var t = event.target;
 
-    /* 1) 主题：按会员等级解锁 */
+    /* 1) 主题：按会员等级解锁（游客只有 free） */
     var swatch = chosen(t, '[data-theme-id]');
     if (swatch) {
       event.preventDefault();
@@ -379,15 +545,40 @@
       return;
     }
 
-    /* 2) 行内删除键：只走删除（两次点击确认），不切换编辑态 */
-    if (chosen(t, '[data-delete-id]') || chosen(t, '.unit-delete')) return;
+    /* 2) 行内删除键（知识点 / 归纳夹）：只走删除（两次点击确认），不切换编辑态、不误开夹 */
+    if (chosen(t, '[data-delete-id]') || chosen(t, '.unit-delete') || chosen(t, '.folder-row-del') || chosen(t, '[data-folder-del]')) return;
 
-    /* 3) 逐层浏览：点归纳夹 / 面包屑 / 返回 = 浏览态；点知识点 / 新建 = 编辑态 */
+    /* 3) 底部导航「知识库」键：在子归纳夹内或知识点编辑页时充当返回键 */
+    var navLib = chosen(t, '.nav-btn[data-view="library"]');
+    if (navLib && inLibraryView()) {
+      var editingNow = document.body.classList.contains('m-focus-editor');
+      var folderNow = activeFolderId();
+      if (editingNow || folderNow) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+        if (editingNow) {
+          leaveEditorToList();
+          return;
+        }
+        if (isMultiSelect()) {
+          var cancel = document.querySelector('#bulkBar [data-bulk="cancel"]');
+          if (cancel) cancel.click();
+        }
+        var backBtn = document.querySelector('#folderBackSlot [data-folder-back]');
+        if (backBtn) backBtn.click();
+        suppressEditor = true;
+        window.setTimeout(sync, 0);
+        return;
+      }
+      /* 根层（全部归纳夹）或其他页面：不拦截，仍是原来的知识库按键 */
+      return;
+    }
+
+    /* 4) 逐层浏览：点归纳夹 / 面包屑 / 返回 = 浏览态；点知识点 / 新建 = 编辑态 */
     var toBrowse = chosen(t, '#unitList [data-folder-row]') ||
       chosen(t, '#folderCrumbs [data-folder-nav]') ||
-      chosen(t, '[data-folder-back]') ||
-      chosen(t, '.nav-btn[data-view="library"]') ||
-      chosen(t, '#mFloatBack');
+      chosen(t, '[data-folder-back]');
     var toEditor = chosen(t, '#newUnitBtn') || chosen(t, '#emptyNewBtn') ||
       (chosen(t, '#unitList [data-unit-id]') && !isMultiSelect());
     if (!toBrowse && !toEditor) return;
@@ -477,8 +668,11 @@
   }
 
   function boot() {
+    lockZoom();
+    clearGuestMembership();
     makeFloating();
     injectNickField();
+    injectBulkMove();
     tbHeight();
     if (workspace) {
       new MutationObserver(sync).observe(workspace, { attributes: true, attributeFilter: ['hidden'] });
